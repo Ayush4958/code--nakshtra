@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -21,6 +22,7 @@ export default function WorkflowsPage() {
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
+  const router = useRouter();
 
   const loadWorkflows = useCallback(async () => {
     try {
@@ -153,6 +155,7 @@ export default function WorkflowsPage() {
                   <Button
                     variant="outline"
                     size="sm"
+                    onClick={() => router.push(`/dashboard/workflows/${workflow.id}`)}
                     className="flex-1 text-xs font-sans cursor-pointer border-primary/30 text-primary hover:bg-primary/10"
                   >
                     Edit Flow

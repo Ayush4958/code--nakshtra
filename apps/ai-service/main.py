@@ -53,6 +53,12 @@ class ChatResponse(BaseModel):
     agent_id: str
 
 
+class WorkflowRunRequest(BaseModel):
+    workflow_id: str
+    name: str
+    steps: dict | list | None = None
+
+
 # ─── System Prompts by Agent Type ───
 SYSTEM_PROMPTS = {
     "customer_support": (
@@ -280,6 +286,31 @@ async def agents_status():
     return {
         "running_agents": list(running_agents.keys()),
         "count": len(running_agents),
+    }
+
+
+@app.post("/workflows/execute")
+async def execute_workflow(req: WorkflowRunRequest):
+    """Execute a workflow sequence (stubbed for now)."""
+    # In a full implementation, this would parse the React Flow nodes/edges
+    # and execute the agent tasks in topological order.
+    
+    print(f"🚀 Started workflow execution: {req.name} ({req.workflow_id})")
+    
+    # We simulate a background execution task
+    async def simulate_execution():
+        print(f"[{req.name}] Step 1: Initializing data...")
+        await asyncio.sleep(2)
+        print(f"[{req.name}] Step 2: Running agents...")
+        await asyncio.sleep(3)
+        print(f"[{req.name}] Complete! 🎉")
+        
+    asyncio.create_task(simulate_execution())
+
+    return {
+        "status": "started",
+        "workflow_id": req.workflow_id,
+        "message": f"Workflow '{req.name}' execution started in the background."
     }
 
 

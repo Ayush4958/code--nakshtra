@@ -133,4 +133,43 @@ export default async function workflowRoutes(fastify: FastifyInstance) {
 
     return { message: 'Workflow deleted successfully' };
   });
+
+  // POST /workflows/:id/execute — run a workflow sequence
+  fastify.post<{ Params: { id: string } }>('/:id/execute', async (request, reply) => {
+    const { id } = request.params;
+    const authUser = request.user!;
+    const user = await prisma.user.findUnique({ where: { supabaseId: authUser.id } });
+    if (!user) return reply.status(401).send({ error: 'User profile not found' });
+
+    const workflow = await prisma.workflow.findFirst({
+      where: { id, organizationId: user.organizationId },
+    });
+
+    if (!workflow) {
+      return reply.status(404).send({ error: 'Workflow not found' });
+    }
+
+    const AI_SERVICE_URL = process.env.AI_SERVICE_URL || 'http://localhost:8000';
+    try {
+      const response = await fetch(`${AI_SERVICE_URL}/workflows/execute`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          workflow_id: workflow.id,
+          name: workflow.name,
+          steps: workflow.steps,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error('AI Service returned an error');
+      }
+
+      const data = await response.json();
+      return data;
+    } catch (err) {
+      fastify.log.error(`Failed to execute workflow: ${err}`);
+      return reply.status(503).send({ error: 'Failed to start workflow execution' });
+    }
+  });
 }
