@@ -5,6 +5,8 @@ import './types/fastify.d';
 import { authMiddleware } from './middleware/auth';
 import userRoutes from './routes/user';
 import agentRoutes from './routes/agents';
+import chatRoutes from './routes/chat';
+import workflowRoutes from './routes/workflows';
 
 const fastify = Fastify({
   logger: true,
@@ -33,6 +35,8 @@ fastify.get('/health', async () => {
 // Register route plugins
 fastify.register(userRoutes, { prefix: '/api/user' });
 fastify.register(agentRoutes, { prefix: '/api/agents' });
+fastify.register(chatRoutes, { prefix: '/api/chat' });
+fastify.register(workflowRoutes, { prefix: '/api/workflows' });
 
 const start = async () => {
   try {

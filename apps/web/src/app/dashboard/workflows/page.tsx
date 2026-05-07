@@ -1,93 +1,189 @@
+'use client';
+
+import { useEffect, useState, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { fetchApi } from '@/lib/api-client';
+import { CreateWorkflowDialog } from '@/components/dashboard/create-workflow-dialog';
+
+interface Workflow {
+  id: string;
+  name: string;
+  description: string | null;
+  trigger: string;
+  status: string;
+  createdAt: string;
+}
 
 export default function WorkflowsPage() {
+  const [workflows, setWorkflows] = useState<Workflow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [deleting, setDeleting] = useState<string | null>(null);
+
+  const loadWorkflows = useCallback(async () => {
+    try {
+      const data = await fetchApi<{ workflows: Workflow[] }>('/api/workflows');
+      setWorkflows(data.workflows);
+    } catch (error) {
+      console.error('Failed to load workflows:', error);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadWorkflows();
+  }, [loadWorkflows]);
+
+  async function handleDelete(id: string) {
+    if (!confirm('Are you sure you want to delete this workflow?')) return;
+    
+    setDeleting(id);
+    try {
+      await fetchApi(`/api/workflows/${id}`, { method: 'DELETE' });
+      setWorkflows((prev) => prev.filter((w) => w.id !== id));
+    } catch (error) {
+      console.error('Failed to delete workflow:', error);
+      alert('Failed to delete workflow');
+    } finally {
+      setDeleting(null);
+    }
+  }
+
+  async function handleToggleStatus(workflow: Workflow) {
+    const newStatus = workflow.status === 'active' ? 'draft' : 'active';
+    try {
+      const data = await fetchApi<{ workflow: Workflow }>(`/api/workflows/${workflow.id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ status: newStatus }),
+      });
+      setWorkflows((prev) => prev.map((w) => (w.id === workflow.id ? data.workflow : w)));
+    } catch (error) {
+      console.error('Failed to toggle status:', error);
+      alert('Failed to update workflow status');
+    }
+  }
+
   return (
-    <div className="space-y-8">
-      {/* Page Header */}
+    <div className="space-y-6">
+      {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-3xl font-heading text-foreground tracking-tight">
-            Workflows
-          </h2>
+          <h1 className="text-3xl font-heading font-bold text-foreground">Workflows</h1>
           <p className="text-muted-foreground font-sans mt-1">
-            Design and manage automated multi-step processes.
+            Automate tasks and connect multiple agents together.
           </p>
         </div>
-        <Button className="bg-primary text-primary-foreground hover:bg-primary/90 font-sans font-semibold cursor-pointer">
+        <Button
+          onClick={() => setDialogOpen(true)}
+          className="bg-primary text-primary-foreground hover:bg-primary/90 font-sans cursor-pointer font-semibold"
+        >
           + New Workflow
         </Button>
       </div>
 
-      {/* Empty State */}
-      <Card className="bg-card border-border border-dashed">
-        <CardContent className="flex flex-col items-center justify-center py-16 text-center">
+      <CreateWorkflowDialog
+        open={dialogOpen}
+        onClose={() => setDialogOpen(false)}
+        onCreated={loadWorkflows}
+      />
+
+      {/* Content */}
+      {loading ? (
+        <div className="flex items-center justify-center h-64">
+          <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+        </div>
+      ) : workflows.length === 0 ? (
+        <Card className="bg-secondary/50 border-dashed border-border flex flex-col items-center justify-center h-64">
           <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-4">
-            <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-primary">
-              <rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/>
+            <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-primary">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
             </svg>
           </div>
-          <h3 className="text-lg font-heading text-foreground mb-1">No workflows yet</h3>
-          <p className="text-sm text-muted-foreground font-sans max-w-sm">
-            Workflows let you chain multiple agents and actions together. Build complex automations with a simple visual builder.
+          <h3 className="text-xl font-heading font-semibold text-foreground mb-2">No workflows found</h3>
+          <p className="text-muted-foreground font-sans max-w-md text-center mb-6">
+            Create your first workflow to automate sequences with your AI agents.
           </p>
-          <Button className="mt-6 bg-primary text-primary-foreground hover:bg-primary/90 font-sans font-semibold cursor-pointer">
-            Create Your First Workflow
+          <Button
+            onClick={() => setDialogOpen(true)}
+            variant="outline"
+            className="border-primary/50 text-primary hover:bg-primary/10 cursor-pointer font-sans"
+          >
+            Create Workflow
           </Button>
-        </CardContent>
-      </Card>
-
-      {/* Workflow Templates */}
-      <div>
-        <h3 className="text-lg font-heading text-foreground mb-4">Workflow Templates</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {[
-            {
-              name: 'Customer Onboarding',
-              desc: 'Automate welcome emails, account setup, and first-touch support',
-              steps: 4,
-            },
-            {
-              name: 'Order Fulfillment',
-              desc: 'Process orders, update inventory, notify customers, and track shipping',
-              steps: 6,
-            },
-            {
-              name: 'Lead Qualification',
-              desc: 'Score leads, send follow-ups, and route to sales representatives',
-              steps: 3,
-            },
-            {
-              name: 'Report Generation',
-              desc: 'Collect data, analyze trends, generate reports, and distribute',
-              steps: 5,
-            },
-          ].map((template) => (
-            <Card key={template.name} className="bg-card border-border hover:border-primary/30 transition-colors duration-200 cursor-pointer">
-              <CardHeader>
-                <CardTitle className="text-sm font-sans font-semibold text-foreground">
-                  {template.name}
+        </Card>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {workflows.map((workflow) => (
+            <Card
+              key={workflow.id}
+              className="bg-card border-border hover:border-primary/30 transition-colors duration-200 flex flex-col"
+            >
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <CardTitle className="text-lg font-sans font-semibold text-foreground truncate max-w-[160px]">
+                  {workflow.name}
                 </CardTitle>
+                <Badge
+                  variant="secondary"
+                  className={`font-sans text-xs shrink-0 ${
+                    workflow.status === 'active'
+                      ? 'bg-green-500/15 text-green-400'
+                      : 'bg-secondary text-muted-foreground'
+                  }`}
+                >
+                  {workflow.status}
+                </Badge>
               </CardHeader>
-              <CardContent>
-                <p className="text-xs text-muted-foreground font-sans mb-3">{template.desc}</p>
-                <div className="flex items-center gap-2">
-                  {Array.from({ length: template.steps }).map((_, i) => (
-                    <div key={i} className="flex items-center">
-                      <div className="w-6 h-6 rounded-full bg-primary/15 border border-primary/30 flex items-center justify-center">
-                        <span className="text-[10px] text-primary font-sans font-semibold">{i + 1}</span>
-                      </div>
-                      {i < template.steps - 1 && (
-                        <div className="w-4 h-[2px] bg-border" />
-                      )}
-                    </div>
-                  ))}
+              <CardContent className="space-y-4 flex-1 flex flex-col">
+                <div className="flex-1">
+                  <Badge variant="outline" className="text-[10px] font-sans border-border text-muted-foreground mb-2">
+                    Trigger: {workflow.trigger}
+                  </Badge>
+                  {workflow.description && (
+                    <p className="text-sm text-muted-foreground font-sans line-clamp-3">
+                      {workflow.description}
+                    </p>
+                  )}
+                </div>
+                
+                {/* Actions */}
+                <div className="flex gap-2 pt-2 border-t border-border/50">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="flex-1 text-xs font-sans cursor-pointer border-primary/30 text-primary hover:bg-primary/10"
+                  >
+                    Edit Flow
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleToggleStatus(workflow)}
+                    className={`flex-1 text-xs font-sans cursor-pointer ${
+                      workflow.status === 'active'
+                        ? 'border-border text-muted-foreground hover:text-foreground'
+                        : 'border-green-500/30 text-green-400 hover:bg-green-500/10'
+                    }`}
+                  >
+                    {workflow.status === 'active' ? 'Draft' : 'Activate'}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleDelete(workflow.id)}
+                    disabled={deleting === workflow.id}
+                    className="text-xs font-sans border-destructive/30 text-destructive hover:bg-destructive/10 cursor-pointer"
+                  >
+                    {deleting === workflow.id ? '...' : 'Delete'}
+                  </Button>
                 </div>
               </CardContent>
             </Card>
           ))}
         </div>
-      </div>
+      )}
     </div>
   );
 }
