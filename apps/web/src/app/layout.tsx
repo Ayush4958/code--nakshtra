@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Port_Lligat_Sans, Saira_Stencil_One } from "next/font/google";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import "./globals.css";
 
 const portLligatSans = Port_Lligat_Sans({
@@ -29,7 +30,9 @@ export default function RootLayout({
       lang="en"
       className={`${portLligatSans.variable} ${sairaStencil.variable} h-full antialiased dark`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        <TooltipProvider>{children}</TooltipProvider>
+      </body>
     </html>
   );
 }
