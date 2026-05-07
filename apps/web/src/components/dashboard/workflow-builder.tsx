@@ -17,6 +17,7 @@ import '@xyflow/react/dist/style.css';
 import { AgentNode, TriggerNode } from './nodes/agent-node';
 import { Button } from '@/components/ui/button';
 import { fetchApi } from '@/lib/api-client';
+import { RunHistoryDialog } from './run-history-dialog';
 
 const initialNodes: Node[] = [
   {
@@ -37,6 +38,7 @@ export function WorkflowBuilder({ workflowId, initialData }: WorkflowBuilderProp
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialData?.edges || []);
   const [saving, setSaving] = useState(false);
   const [agents, setAgents] = useState<any[]>([]);
+  const [historyOpen, setHistoryOpen] = useState(false);
 
   const nodeTypes = useMemo(() => ({ agentNode: AgentNode, triggerNode: TriggerNode }), []);
 
@@ -90,10 +92,10 @@ export function WorkflowBuilder({ workflowId, initialData }: WorkflowBuilderProp
 
   const handleRun = async () => {
     try {
-      alert('Workflow execution started!');
       await fetchApi(`/api/workflows/${workflowId}/execute`, {
         method: 'POST',
       });
+      setHistoryOpen(true);
     } catch (err) {
       alert('Failed to execute workflow');
     }
@@ -153,8 +155,21 @@ export function WorkflowBuilder({ workflowId, initialData }: WorkflowBuilderProp
           >
             ▶ Run Now
           </Button>
+          <Button
+            onClick={() => setHistoryOpen(true)}
+            variant="ghost"
+            className="w-full text-muted-foreground hover:text-foreground font-sans cursor-pointer mt-2"
+          >
+            View Run History
+          </Button>
         </div>
       </div>
+
+      <RunHistoryDialog
+        workflowId={workflowId}
+        open={historyOpen}
+        onClose={() => setHistoryOpen(false)}
+      />
 
       {/* Canvas */}
       <div className="flex-1 relative">
@@ -169,8 +184,14 @@ export function WorkflowBuilder({ workflowId, initialData }: WorkflowBuilderProp
           className="bg-secondary/30"
         >
           <Background color="#555" gap={16} />
-          <Controls className="bg-card border border-border" />
-          <MiniMap className="bg-card border border-border" maskColor="rgba(0,0,0,0.2)" />
+          <Controls 
+            className="flex flex-col overflow-hidden rounded-md border border-border shadow-md bg-card [&>button]:bg-card [&>button]:text-foreground [&>button]:border-b [&>button]:border-border hover:[&>button]:bg-secondary [&>button]:fill-foreground [&>button:last-child]:border-b-0" 
+          />
+          <MiniMap 
+            className="bg-card border border-border rounded-md overflow-hidden" 
+            maskColor="rgba(0,0,0,0.7)" 
+            nodeColor="#4ade80"
+          />
         </ReactFlow>
       </div>
     </div>

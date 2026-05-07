@@ -2,11 +2,41 @@ import { FastifyInstance } from 'fastify';
 import { prisma } from '../lib/prisma';
 
 export default async function workflowRoutes(fastify: FastifyInstance) {
-  // All workflow routes require authentication
-  fastify.addHook('onRequest', fastify.authMiddleware);
+  // Register internal routes that don't need user auth FIRST
+  fastify.register(async function (internalFastify) {
+    internalFastify.post<{ Params: { runId: string }, Body: { status: string, logs: any[] } }>(
+      '/internal/runs/:runId',
+      async (request, reply) => {
+        const { runId } = request.params;
+        const { status, logs } = request.body;
 
-  // GET /workflows — list all workflows for the user
-  fastify.get('/', async (request, reply) => {
+        try {
+          const updateData: any = { status };
+          if (logs) updateData.logs = logs;
+          if (status === 'completed' || status === 'failed') {
+            updateData.completedAt = new Date();
+          }
+
+          await prisma.workflowRun.update({
+            where: { id: runId },
+            data: updateData,
+          });
+
+          return { success: true };
+        } catch (err) {
+          internalFastify.log.error(`Failed to update workflow run: ${err}`);
+          return reply.status(500).send({ error: 'Failed to update run' });
+        }
+      }
+    );
+  });
+
+  // Then register protected routes in a separate scope
+  fastify.register(async function (protectedFastify) {
+    protectedFastify.addHook('onRequest', protectedFastify.authMiddleware);
+
+    // GET /workflows — list all workflows for the user
+    protectedFastify.get('/', async (request, reply) => {
     const authUser = request.user!;
     const user = await prisma.user.findUnique({ where: { supabaseId: authUser.id } });
     if (!user) return reply.status(401).send({ error: 'User profile not found' });
@@ -22,7 +52,7 @@ export default async function workflowRoutes(fastify: FastifyInstance) {
   });
 
   // GET /workflows/:id — get a specific workflow
-  fastify.get<{ Params: { id: string } }>('/:id', async (request, reply) => {
+  protectedFastify.get<{ Params: { id: string } }>('/:id', async (request, reply) => {
     const { id } = request.params;
     const authUser = request.user!;
     const user = await prisma.user.findUnique({ where: { supabaseId: authUser.id } });
@@ -43,7 +73,7 @@ export default async function workflowRoutes(fastify: FastifyInstance) {
   });
 
   // POST /workflows — create a new workflow
-  fastify.post<{
+  protectedFastify.post<{
     Body: {
       name: string;
       description?: string;
@@ -76,7 +106,7 @@ export default async function workflowRoutes(fastify: FastifyInstance) {
   });
 
   // PUT /workflows/:id — update a workflow
-  fastify.put<{
+  protectedFastify.put<{
     Params: { id: string };
     Body: {
       name?: string;
@@ -115,7 +145,7 @@ export default async function workflowRoutes(fastify: FastifyInstance) {
   });
 
   // DELETE /workflows/:id — delete a workflow
-  fastify.delete<{ Params: { id: string } }>('/:id', async (request, reply) => {
+  protectedFastify.delete<{ Params: { id: string } }>('/:id', async (request, reply) => {
     const { id } = request.params;
     const authUser = request.user!;
     const user = await prisma.user.findUnique({ where: { supabaseId: authUser.id } });
@@ -134,8 +164,47 @@ export default async function workflowRoutes(fastify: FastifyInstance) {
     return { message: 'Workflow deleted successfully' };
   });
 
+  // GET /workflows/:id/runs — get execution history
+  protectedFastify.get<{ Params: { id: string } }>('/:id/runs', async (request, reply) => {
+    const { id } = request.params;
+    const authUser = request.user!;
+    const user = await prisma.user.findUnique({ where: { supabaseId: authUser.id } });
+    if (!user) return reply.status(401).send({ error: 'User profile not found' });
+
+    // Validate workflow belongs to user
+    const workflow = await prisma.workflow.findFirst({
+      where: { id, organizationId: user.organizationId },
+    });
+    if (!workflow) return reply.status(404).send({ error: 'Workflow not found' });
+
+    const runs = await prisma.workflowRun.findMany({
+      where: { workflowId: id },
+      orderBy: { startedAt: 'desc' },
+    });
+    return { runs };
+  });
+
+  // GET /workflows/runs/:runId — get a specific run
+  protectedFastify.get<{ Params: { runId: string } }>('/runs/:runId', async (request, reply) => {
+    const { runId } = request.params;
+    const authUser = request.user!;
+    const user = await prisma.user.findUnique({ where: { supabaseId: authUser.id } });
+    if (!user) return reply.status(401).send({ error: 'User profile not found' });
+
+    const run = await prisma.workflowRun.findUnique({
+      where: { id: runId },
+      include: { workflow: true },
+    });
+
+    if (!run || run.workflow.organizationId !== user.organizationId) {
+      return reply.status(404).send({ error: 'Run not found' });
+    }
+
+    return { run };
+  });
+
   // POST /workflows/:id/execute — run a workflow sequence
-  fastify.post<{ Params: { id: string } }>('/:id/execute', async (request, reply) => {
+  protectedFastify.post<{ Params: { id: string } }>('/:id/execute', async (request, reply) => {
     const { id } = request.params;
     const authUser = request.user!;
     const user = await prisma.user.findUnique({ where: { supabaseId: authUser.id } });
@@ -149,27 +218,51 @@ export default async function workflowRoutes(fastify: FastifyInstance) {
       return reply.status(404).send({ error: 'Workflow not found' });
     }
 
+    // Create a WorkflowRun record
+    const run = await prisma.workflowRun.create({
+      data: {
+        workflowId: workflow.id,
+        status: 'running',
+        logs: [],
+      },
+    });
+
     const AI_SERVICE_URL = process.env.AI_SERVICE_URL || 'http://localhost:8000';
+    // Provide a callback URL for the AI service to post updates back to us
+    const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+    const callbackUrl = `${API_URL}/api/workflows/internal/runs/${run.id}`;
+
     try {
       const response = await fetch(`${AI_SERVICE_URL}/workflows/execute`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           workflow_id: workflow.id,
+          run_id: run.id,
           name: workflow.name,
           steps: workflow.steps,
+          callback_url: callbackUrl,
         }),
       });
 
       if (!response.ok) {
+        await prisma.workflowRun.update({
+          where: { id: run.id },
+          data: { status: 'failed', completedAt: new Date() },
+        });
         throw new Error('AI Service returned an error');
       }
 
-      const data = await response.json();
-      return data;
+      return { runId: run.id, message: 'Execution started' };
     } catch (err) {
       fastify.log.error(`Failed to execute workflow: ${err}`);
+      await prisma.workflowRun.update({
+        where: { id: run.id },
+        data: { status: 'failed', completedAt: new Date() },
+      });
       return reply.status(503).send({ error: 'Failed to start workflow execution' });
     }
+  });
+
   });
 }

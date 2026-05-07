@@ -52,16 +52,27 @@ model Agent {
 }
 
 model Workflow {
-  id             String       @id @default(uuid())
+  id             String        @id @default(uuid())
   name           String
   description    String?
-  trigger        String       @default("manual")
-  status         String       @default("draft")
-  steps          Json         @default("[]")
+  trigger        String        @default("manual")
+  status         String        @default("draft")
+  steps          Json          @default("[]")
   userId         String
-  user           User         @relation(fields: [userId], references: [id])
+  user           User          @relation(fields: [userId], references: [id])
   organizationId String
-  organization   Organization @relation(fields: [organizationId], references: [id])
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
+  organization   Organization  @relation(fields: [organizationId], references: [id])
+  runs           WorkflowRun[]
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+}
+
+model WorkflowRun {
+  id          String   @id @default(uuid())
+  workflowId  String
+  workflow    Workflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  status      String   @default("running") // running, completed, failed
+  logs        Json     @default("[]")
+  startedAt   DateTime @default(now())
+  completedAt DateTime?
 }

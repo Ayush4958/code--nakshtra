@@ -5,6 +5,7 @@ Handles AI agent execution using Google Gemini.
 
 import os
 import asyncio
+import httpx
 from contextlib import asynccontextmanager
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
@@ -55,8 +56,10 @@ class ChatResponse(BaseModel):
 
 class WorkflowRunRequest(BaseModel):
     workflow_id: str
+    run_id: str | None = None
     name: str
     steps: dict | list | None = None
+    callback_url: str | None = None
 
 
 # ─── System Prompts by Agent Type ───
@@ -301,13 +304,28 @@ async def execute_workflow(req: WorkflowRunRequest):
     nodes = req.steps.get("nodes", [])
     edges = req.steps.get("edges", [])
     
-    # We simulate a background execution task
     async def perform_execution():
-        print(f"[{req.name}] Parsing graph...")
-        # Find trigger node
+        logs = []
+        status = "running"
+        
+        async def send_update():
+            if not req.callback_url: return
+            try:
+                async with httpx.AsyncClient() as client:
+                    await client.post(req.callback_url, json={"status": status, "logs": logs})
+            except Exception as e:
+                print(f"Failed to send webhook: {e}")
+
+        def add_log(msg: str):
+            print(msg)
+            logs.append({"timestamp": str(asyncio.get_event_loop().time()), "message": msg})
+
+        add_log(f"[{req.name}] Parsing graph...")
         trigger_node = next((n for n in nodes if n.get("type") == "triggerNode"), None)
         if not trigger_node:
-            print(f"[{req.name}] ❌ No trigger node found!")
+            add_log(f"[{req.name}] ❌ No trigger node found!")
+            status = "failed"
+            await send_update()
             return
             
         current_node_id = trigger_node["id"]
@@ -316,27 +334,29 @@ async def execute_workflow(req: WorkflowRunRequest):
         step_num = 1
         
         while True:
-            # Find edge leaving current node
+            await send_update()
+            
             outgoing_edge = next((e for e in edges if e.get("source") == current_node_id), None)
             if not outgoing_edge:
-                print(f"[{req.name}] ✅ Workflow Complete! Final output: {current_data[:100]}...")
+                add_log(f"[{req.name}] ✅ Workflow Complete! Final output length: {len(current_data)} chars.")
+                status = "completed"
                 break
                 
             next_node_id = outgoing_edge.get("target")
             next_node = next((n for n in nodes if n["id"] == next_node_id), None)
             
             if not next_node or next_node.get("type") != "agentNode":
+                status = "completed"
                 break
                 
             agent_name = next_node.get("data", {}).get("agentName", "Unknown Agent")
             instruction = next_node.get("data", {}).get("instruction", "")
             
-            print(f"[{req.name}] Step {step_num}: Agent '{agent_name}' is processing...")
+            add_log(f"[{req.name}] Step {step_num}: Agent '{agent_name}' is processing...")
+            await send_update()
             
-            # Construct a prompt for this agent based on instruction and previous output
             prompt = f"INSTRUCTION: {instruction}\n\nINPUT DATA:\n{current_data}\n\nPlease perform the instruction on the input data."
             
-            # Use Gemini to generate output
             try:
                 if client:
                     models_to_try = ["gemini-1.5-flash", "gemini-2.0-flash-lite", "gemini-2.0-flash"]
@@ -358,16 +378,18 @@ async def execute_workflow(req: WorkflowRunRequest):
                     else:
                         current_data = f"[Fallback mock output: '{agent_name}' processed data successfully based on instruction.]"
                 else:
-                    # Demo Mode Fallback
-                    await asyncio.sleep(1.5)  # Simulate thinking
+                    await asyncio.sleep(1.5)
                     current_data = f"[Demo] '{agent_name}' processed data: '{current_data[:20]}...' based on instruction: {instruction}"
             except Exception as e:
-                print(f"[{req.name}] ❌ Error at step {step_num}: {e}")
+                add_log(f"[{req.name}] ❌ Error at step {step_num}: {e}")
+                status = "failed"
                 break
                 
-            print(f"[{req.name}] Step {step_num} Result -> {current_data[:60]}...")
+            add_log(f"[{req.name}] Step {step_num} Result -> {current_data[:60]}...")
             current_node_id = next_node_id
             step_num += 1
+
+        await send_update()
 
     asyncio.create_task(perform_execution())
 
