@@ -1,0 +1,747 @@
+FlowPilot AI
+Complete UI Pages & Component Architecture Document
+
+1. Document Purpose
+This document defines:
+all application pages,
+layouts,
+dashboards,
+reusable UI components,
+AI interaction components,
+workflow builder components,
+analytics modules,
+authentication screens,
+settings pages,
+admin tools,
+and overall frontend UI architecture.
+This structure is designed for:
+scalability,
+maintainability,
+reusable design systems,
+production-level frontend architecture.
+
+2. Frontend Architecture Philosophy
+Design Goals
+The UI should feel:
+AI-native,
+premium,
+minimal,
+modern SaaS,
+highly interactive,
+responsive,
+enterprise-grade.
+
+UX Principles
+Principle
+Description
+Fast navigation
+Minimal friction
+Clear hierarchy
+Important data first
+Reusable patterns
+Consistent UX
+AI visibility
+Users should see AI activity
+Real-time feedback
+Live status updates
+Mobile responsiveness
+Works on all devices
+
+3. Application Route Structure
+//auth/dashboard/chat/workflows/analytics/appointments/leads/agents/settings/billing/help/admin
+
+4. Global Layout System
+Layouts Needed
+Layout
+Purpose
+Auth Layout
+Login/signup pages
+Dashboard Layout
+Main application shell
+Admin Layout
+Admin management
+Fullscreen Layout
+AI chat & workflow builder
+Public Layout
+Landing pages
+
+Main Dashboard Layout Structure
+┌─────────────────────────────┐│ Top Navbar                  │├──────────────┬──────────────┤│ Sidebar      │ Main Content ││ Navigation   │ Area         ││              │              │└──────────────┴──────────────┘
+
+5. Public Website Pages
+Landing Page
+Purpose
+Main marketing website.
+
+Sections Needed
+Hero Section
+AI Demo Preview
+Features Section
+Benefits Section
+Pricing Section
+Testimonials
+Integrations Section
+FAQ Section
+CTA Section
+Footer
+
+Components Required
+Component
+HeroBanner
+Navbar
+AnimatedGradientBackground
+FeatureCard
+PricingCard
+TestimonialCard
+FAQAccordion
+CTASection
+Footer
+
+Pricing Page
+Components
+Component
+PricingTable
+PlanCard
+FeatureComparisonTable
+FAQSection
+
+About Page
+Components
+Component
+TeamSection
+VisionSection
+TimelineSection
+StatsSection
+
+Contact Page
+Components
+Component
+ContactForm
+SocialLinks
+OfficeInfo
+
+6. Authentication Pages
+Login Page
+Components
+Component
+LoginForm
+SocialAuthButtons
+PasswordInput
+AuthCard
+
+Signup Page
+Components
+Component
+SignupForm
+RoleSelection
+EmailVerificationPrompt
+
+Forgot Password Page
+Components
+Component
+ForgotPasswordForm
+OTPInput
+
+Onboarding Flow
+Pages
+Welcome Screen
+Business Setup
+AI Configuration
+Integration Setup
+Completion Screen
+
+Components
+Component
+ProgressStepper
+BusinessTypeSelector
+IntegrationCard
+AISetupWizard
+SuccessAnimation
+
+7. Main Dashboard Pages
+Dashboard Home Page
+Purpose
+Main operational overview.
+
+Dashboard Widgets
+Widget
+TotalLeadsCard
+RevenueCard
+ActiveAgentsCard
+ConversionRateCard
+UpcomingAppointments
+RecentActivities
+AIInsightsPanel
+WorkflowExecutionStats
+
+Charts Needed
+Chart
+LeadConversionChart
+RevenueAnalyticsChart
+WorkflowPerformanceChart
+AppointmentTrendChart
+
+Components Required
+Component
+DashboardGrid
+AnalyticsCard
+StatusBadge
+RealTimeActivityFeed
+KPIWidget
+DateRangePicker
+
+8. AI Chat System UI
+AI Chat Page
+Purpose
+Central AI interaction hub.
+
+Main Layout
+┌─────────────────────────┐│ Conversation Sidebar    │├──────────┬──────────────┤│ Chats    │ AI Chat Area ││          │              │└──────────┴──────────────┘
+
+AI Chat Components
+Component
+ChatWindow
+MessageBubble
+AIMessageBubble
+UserMessageBubble
+StreamingMessage
+TypingIndicator
+ChatInput
+ConversationSidebar
+AIStatusIndicator
+ToolExecutionCard
+AgentSwitcher
+SuggestedPrompts
+FileUploadDropzone
+VoiceInputButton
+ChatHeader
+
+AI Features UI
+Component
+AIReasoningPanel
+AgentActivityTimeline
+ToolCallVisualizer
+MemoryContextPanel
+CitationCard
+KnowledgeSourceViewer
+
+9. Workflow Builder UI
+Workflow Builder Page
+Purpose
+Visual drag-drop automation system.
+
+Workflow Builder Components
+Component
+WorkflowCanvas
+WorkflowNode
+TriggerNode
+ConditionNode
+ActionNode
+EdgeConnector
+NodeToolbar
+WorkflowSidebar
+WorkflowMiniMap
+ExecutionPreview
+WorkflowLogs
+SaveWorkflowButton
+PublishWorkflowButton
+
+Workflow Node Types
+Node
+LeadTriggerNode
+EmailActionNode
+WhatsAppActionNode
+DelayNode
+AIAnalysisNode
+CRMUpdateNode
+ScheduleMeetingNode
+WebhookNode
+
+Workflow Modals
+Modal
+CreateWorkflowModal
+NodeConfigModal
+WorkflowSettingsModal
+DeleteWorkflowModal
+
+10. Leads Management UI
+Leads Dashboard
+Purpose
+Manage incoming leads.
+
+Components
+Component
+LeadsTable
+LeadCard
+LeadDetailsDrawer
+LeadStatusBadge
+LeadFilters
+LeadSearchBar
+LeadTimeline
+LeadConversationHistory
+LeadScoreIndicator
+
+Lead Detail Page
+Components
+Component
+CustomerProfileCard
+ConversationHistory
+ActivityTimeline
+AILeadAnalysis
+AppointmentHistory
+NotesSection
+
+11. Analytics Dashboard UI
+Analytics Page
+Purpose
+Business intelligence & operational insights.
+
+Analytics Components
+Component
+AnalyticsHeader
+MetricsGrid
+RevenueChart
+LeadFunnelChart
+WorkflowPerformanceChart
+AIInsightsCard
+HeatMapChart
+RetentionChart
+ConversionFunnel
+CustomReportBuilder
+
+Export Components
+Component
+ExportCSVButton
+ExportPDFButton
+ShareReportButton
+
+12. Appointment System UI
+Appointments Page
+Components
+Component
+CalendarView
+AppointmentCard
+TimeSlotPicker
+BookingModal
+AppointmentFilters
+RescheduleModal
+ReminderSettings
+
+Calendar Views
+View
+DailyView
+WeeklyView
+MonthlyView
+
+13. AI Agents Management UI
+Agents Page
+Purpose
+Manage AI agents.
+
+Components
+Component
+AgentCard
+AgentStatusIndicator
+AgentConfigurationPanel
+AgentPerformanceChart
+PromptEditor
+MemorySettings
+ToolAccessManager
+AIModelSelector
+TemperatureSlider
+
+Agent Detail Components
+Component
+AgentExecutionLogs
+AgentMetrics
+AgentWorkflowHistory
+AgentToolUsage
+
+14. Settings UI
+Settings Page
+Sections
+Profile Settings
+Organization Settings
+AI Settings
+Notification Settings
+Security Settings
+Integrations
+API Keys
+
+Settings Components
+Component
+ProfileForm
+PasswordChangeForm
+NotificationToggle
+IntegrationCard
+APIKeyManager
+ThemeSwitcher
+TeamManagementTable
+RolePermissionMatrix
+
+15. Billing UI
+Billing Page
+Components
+Component
+SubscriptionCard
+CurrentPlanCard
+UsageStatistics
+BillingHistoryTable
+UpgradePlanModal
+PaymentMethodForm
+InvoiceViewer
+
+Billing Analytics
+Component
+AIUsageChart
+APIConsumptionCard
+TokenUsageGraph
+
+16. Notifications UI
+Notification System
+Components
+Component
+NotificationBell
+NotificationDropdown
+NotificationCard
+RealTimeToast
+SystemAlertBanner
+
+Notification Types
+Type
+AI Alerts
+Workflow Failures
+Lead Notifications
+Appointment Reminders
+Billing Alerts
+
+17. File & Knowledge Base UI
+Knowledge Base Page
+Components
+Component
+FileUploader
+DocumentCard
+KnowledgeSearchBar
+EmbeddingStatusIndicator
+ChunkViewer
+SourceDocumentViewer
+RAGTestingPanel
+
+File Upload Features
+Feature
+DragDropUpload
+MultiFileUpload
+UploadProgressBar
+FileTypeValidation
+
+18. Admin Panel UI
+Admin Dashboard
+Components
+Component
+SystemHealthCard
+UserManagementTable
+OrganizationManagement
+GlobalAnalytics
+AuditLogsViewer
+APIUsageMonitor
+AIInfrastructureStatus
+QueueMonitor
+
+Admin Monitoring Tools
+Component
+ErrorLogsViewer
+RealTimeMetrics
+DeploymentStatus
+ServiceHealthIndicator
+
+19. Shared Reusable UI Components
+Core UI Components
+Component
+Button
+Input
+Textarea
+Select
+Modal
+Drawer
+Sheet
+Tooltip
+DropdownMenu
+Avatar
+Tabs
+Accordion
+Badge
+Table
+Card
+SkeletonLoader
+Spinner
+Pagination
+Breadcrumb
+
+Advanced Shared Components
+Component
+DataTable
+SearchCommandPalette
+EmptyState
+ErrorState
+ConfirmDialog
+FilePreview
+DynamicFormBuilder
+AIResponseRenderer
+
+20. Real-Time UI Components
+Live Components
+Component
+LiveStatusBadge
+ConnectionIndicator
+StreamingLoader
+LiveAnalyticsFeed
+WorkflowExecutionTracker
+AIThinkingAnimation
+
+21. Mobile Responsive Components
+Mobile UI
+Component
+MobileSidebar
+MobileBottomNav
+ResponsiveTable
+MobileDrawerMenu
+MobileAnalyticsCards
+
+22. AI-Specific Premium UI Features
+AI Experience Components
+Component
+AIConfidenceScore
+AgentReasoningTree
+AIWorkflowVisualizer
+AIExecutionTimeline
+MultiAgentConversationViewer
+AIActionPreview
+PromptTemplateGallery
+
+23. Empty States & Error States
+Empty States
+Component
+NoLeadsState
+NoWorkflowsState
+NoAppointmentsState
+NoAnalyticsState
+
+Error States
+Component
+ErrorFallback
+APIErrorCard
+WorkflowFailureCard
+ConnectionLostBanner
+
+24. UI Animation Components
+Motion Components
+Component
+PageTransition
+FadeInSection
+AnimatedCounter
+LoadingPulse
+ExpandCollapse
+HoverGlowCard
+GradientBorderAnimation
+
+25. Design System Tokens
+Brand Identity System
+Primary Brand Colors
+Color Name
+HEX
+Usage
+Shadowed Green
+#1C2529
+Primary background, navbar, sidebar, dark sections
+Mint Green
+#A1D1B1
+Accent color, buttons, highlights, charts
+
+Color Philosophy
+Shadowed Green — #1C2529
+Purpose:
+creates premium AI-native feel,
+modern enterprise SaaS look,
+strong dashboard contrast,
+visually calming dark UI.
+Recommended Usage:
+sidebar,
+dashboard background,
+cards,
+navbar,
+modals,
+workflow builder canvas.
+
+Mint Green — #A1D1B1
+Purpose:
+creates futuristic AI aesthetic,
+highlights actions,
+improves visual hierarchy,
+soft modern contrast.
+Recommended Usage:
+CTA buttons,
+charts,
+active tabs,
+workflow highlights,
+AI indicators,
+status badges.
+
+Complete UI Color Tokens
+:root {  --background: #1C2529;  --foreground: #F5F7F6;  --primary: #A1D1B1;  --primary-foreground: #1C2529;  --secondary: #273238;  --secondary-foreground: #E8F2EC;  --card: #222D31;  --card-foreground: #F4F6F5;  --border: #314046;  --input: #314046;  --ring: #A1D1B1;  --success: #7DDC92;  --warning: #F5C96A;  --error: #FF6B6B;  --info: #72B6FF;}
+
+Typography System
+Heading Font
+Font Family
+font-family: 'Saira Stencil', sans-serif;
+
+Google Font Import
+<style>@import url('https://fonts.googleapis.com/css2?family=Saira+Stencil:ital,wght@0,100..900;1,100..900&family=Sora:wght@100..800&display=swap');</style>
+
+Heading Font Usage
+Usage
+Main Hero Titles
+Dashboard Headings
+AI Section Titles
+Analytics Headings
+Sidebar Logo
+Workflow Builder Titles
+
+Why Saira Stencil?
+Benefits:
+futuristic AI feel,
+highly recognizable branding,
+strong visual identity,
+modern tech aesthetic.
+
+Content Font
+Font Family
+font-family: 'Port Lligat Sans', sans-serif;
+
+Google Font Import
+<style>@import url('https://fonts.googleapis.com/css2?family=Port+Lligat+Sans&family=Saira+Stencil:ital,wght@0,100..900;1,100..900&family=Sora:wght@100..800&display=swap');</style>
+
+Content Font Usage
+Usage
+Paragraphs
+Dashboard Content
+Chat Messages
+Analytics Data
+Forms
+Tables
+AI Responses
+
+Why Port Lligat Sans?
+Benefits:
+clean readability,
+soft futuristic appearance,
+modern SaaS feeling,
+excellent dark-theme readability.
+
+Font Pairing Strategy
+Font
+Role
+Saira Stencil
+Branding + headings
+Port Lligat Sans
+Body content
+
+Typography Scale
+Type
+Size
+Hero Heading
+56px-72px
+Dashboard Heading
+32px-40px
+Section Heading
+24px-30px
+Card Heading
+18px-22px
+Body Text
+15px-17px
+Small Text
+12px-14px
+
+UI Styling Recommendations
+Glassmorphism Style
+Recommended for:
+cards,
+analytics panels,
+AI modals.
+background: rgba(255,255,255,0.05);backdrop-filter: blur(12px);border: 1px solid rgba(255,255,255,0.08);
+
+Button Styling
+Primary Button
+background: #A1D1B1;color: #1C2529;border-radius: 14px;font-weight: 600;
+
+Secondary Button
+background: #273238;color: #F5F7F6;border: 1px solid #314046;
+
+Sidebar Theme
+background: #1C2529;border-right: 1px solid #314046;
+
+Dashboard Card Theme
+background: #222D31;border: 1px solid #314046;border-radius: 20px;
+
+AI Chat Theme
+AI Message Bubble
+background: #273238;color: #F5F7F6;
+
+User Message Bubble
+background: #A1D1B1;color: #1C2529;
+
+Workflow Builder Theme
+Canvas Background
+background-color: #1C2529;background-image:  linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),  linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);background-size: 20px 20px;
+
+Animation Style
+Motion Direction
+Use:
+smooth transitions,
+soft scaling,
+subtle glow effects,
+futuristic loading states.
+Avoid:
+aggressive motion,
+heavy neon cyberpunk styles,
+distracting animations.
+
+Recommended UI Inspiration Style
+The final UI should feel like a combination of:
+Linear,
+Vercel,
+Notion AI,
+Retool,
+Perplexity,
+modern AI SaaS dashboards.
+
+26. Final UI Architecture Recommendations
+Recommended Frontend Organization
+Component Classification
+components/│├── ui/├── shared/├── dashboard/├── analytics/├── chat/├── workflows/├── forms/├── modals/└── layouts/
+
+Best Practices
+UI Engineering Standards
+keep components reusable,
+avoid business logic inside UI,
+use feature-based architecture,
+isolate state management,
+maintain accessibility,
+optimize for performance.
+
+Final Product UI Philosophy
+The UI should make users feel:
+AI is actively working,
+operations are automated,
+workflows are intelligent,
+the platform is reliable,
+and the product is enterprise quality.
+The frontend experience is one of the biggest differentiators in competitions and startup demos.
+A polished UI can make the same backend feel 10x more valuable.
+
+Reference for components & Pages
+
+Landing page reference :- 
+Modern Landing Page - Landing Pages Templates - v0 by Vercel 
+
+
+
