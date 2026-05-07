@@ -106,6 +106,35 @@ export default async function agentRoutes(fastify: FastifyInstance) {
       },
     });
 
+    // If status changed, notify the AI service
+    if (status !== undefined && status !== existing.status) {
+      const AI_SERVICE_URL = process.env.AI_SERVICE_URL || 'http://localhost:8000';
+      try {
+        if (status === 'active') {
+          await fetch(`${AI_SERVICE_URL}/agents/start`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              agent_id: agent.id,
+              name: agent.name,
+              type: agent.type,
+              description: agent.description,
+              config: agent.config,
+            }),
+          });
+        } else {
+          await fetch(`${AI_SERVICE_URL}/agents/stop`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ agent_id: agent.id }),
+          });
+        }
+      } catch (err) {
+        // AI service might be down — don't fail the request
+        fastify.log.warn(`AI Service unreachable: ${err}`);
+      }
+    }
+
     return { agent };
   });
 
