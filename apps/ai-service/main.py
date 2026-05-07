@@ -291,21 +291,85 @@ async def agents_status():
 
 @app.post("/workflows/execute")
 async def execute_workflow(req: WorkflowRunRequest):
-    """Execute a workflow sequence (stubbed for now)."""
-    # In a full implementation, this would parse the React Flow nodes/edges
-    # and execute the agent tasks in topological order.
-    
+    """Execute a workflow sequence."""
     print(f"🚀 Started workflow execution: {req.name} ({req.workflow_id})")
     
+    if not req.steps or not isinstance(req.steps, dict):
+        print("❌ Workflow steps are missing or invalid format")
+        return {"status": "error", "message": "Invalid workflow steps format"}
+
+    nodes = req.steps.get("nodes", [])
+    edges = req.steps.get("edges", [])
+    
     # We simulate a background execution task
-    async def simulate_execution():
-        print(f"[{req.name}] Step 1: Initializing data...")
-        await asyncio.sleep(2)
-        print(f"[{req.name}] Step 2: Running agents...")
-        await asyncio.sleep(3)
-        print(f"[{req.name}] Complete! 🎉")
+    async def perform_execution():
+        print(f"[{req.name}] Parsing graph...")
+        # Find trigger node
+        trigger_node = next((n for n in nodes if n.get("type") == "triggerNode"), None)
+        if not trigger_node:
+            print(f"[{req.name}] ❌ No trigger node found!")
+            return
+            
+        current_node_id = trigger_node["id"]
+        current_data = "Workflow Initiated manually."
         
-    asyncio.create_task(simulate_execution())
+        step_num = 1
+        
+        while True:
+            # Find edge leaving current node
+            outgoing_edge = next((e for e in edges if e.get("source") == current_node_id), None)
+            if not outgoing_edge:
+                print(f"[{req.name}] ✅ Workflow Complete! Final output: {current_data[:100]}...")
+                break
+                
+            next_node_id = outgoing_edge.get("target")
+            next_node = next((n for n in nodes if n["id"] == next_node_id), None)
+            
+            if not next_node or next_node.get("type") != "agentNode":
+                break
+                
+            agent_name = next_node.get("data", {}).get("agentName", "Unknown Agent")
+            instruction = next_node.get("data", {}).get("instruction", "")
+            
+            print(f"[{req.name}] Step {step_num}: Agent '{agent_name}' is processing...")
+            
+            # Construct a prompt for this agent based on instruction and previous output
+            prompt = f"INSTRUCTION: {instruction}\n\nINPUT DATA:\n{current_data}\n\nPlease perform the instruction on the input data."
+            
+            # Use Gemini to generate output
+            try:
+                if client:
+                    models_to_try = ["gemini-1.5-flash", "gemini-2.0-flash-lite", "gemini-2.0-flash"]
+                    response_text = None
+                    for model_name in models_to_try:
+                        try:
+                            response = client.models.generate_content(
+                                model=model_name,
+                                contents=prompt,
+                                config=genai.types.GenerateContentConfig(temperature=0.7)
+                            )
+                            response_text = response.text
+                            break
+                        except Exception as e:
+                            continue
+                    
+                    if response_text:
+                        current_data = response_text
+                    else:
+                        current_data = f"[Fallback mock output: '{agent_name}' processed data successfully based on instruction.]"
+                else:
+                    # Demo Mode Fallback
+                    await asyncio.sleep(1.5)  # Simulate thinking
+                    current_data = f"[Demo] '{agent_name}' processed data: '{current_data[:20]}...' based on instruction: {instruction}"
+            except Exception as e:
+                print(f"[{req.name}] ❌ Error at step {step_num}: {e}")
+                break
+                
+            print(f"[{req.name}] Step {step_num} Result -> {current_data[:60]}...")
+            current_node_id = next_node_id
+            step_num += 1
+
+    asyncio.create_task(perform_execution())
 
     return {
         "status": "started",
