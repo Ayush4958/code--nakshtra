@@ -18,13 +18,31 @@ model Organization {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   users     User[]
+  agents    Agent[]
 }
 
 model User {
   id             String       @id @default(uuid())
+  supabaseId     String?      @unique
   email          String       @unique
   name           String?
   role           String       @default("USER")
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  agents         Agent[]
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+}
+
+model Agent {
+  id             String       @id @default(uuid())
+  name           String
+  type           String       @default("custom")
+  description    String?
+  status         String       @default("inactive")
+  config         Json         @default("{}")
+  userId         String
+  user           User         @relation(fields: [userId], references: [id])
   organizationId String
   organization   Organization @relation(fields: [organizationId], references: [id])
   createdAt      DateTime     @default(now())

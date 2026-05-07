@@ -1,5 +1,10 @@
+import 'dotenv/config';
 import Fastify from 'fastify';
 import cors from '@fastify/cors';
+import './types/fastify.d';
+import { authMiddleware } from './middleware/auth';
+import userRoutes from './routes/user';
+import agentRoutes from './routes/agents';
 
 const fastify = Fastify({
   logger: true,
@@ -7,13 +12,25 @@ const fastify = Fastify({
 
 // Register CORS
 fastify.register(cors, {
-  origin: '*', // For development only
+  origin: ['http://localhost:3000', 'http://127.0.0.1:3000'],
+  credentials: true,
 });
 
-// Health check route
-fastify.get('/health', async (request, reply) => {
-  return { status: 'ok', service: 'FlowPilot API', timestamp: new Date().toISOString() };
+// Register auth middleware as a decorator so routes can use it
+fastify.decorate('authMiddleware', authMiddleware);
+
+// Health check route (public)
+fastify.get('/health', async () => {
+  return {
+    status: 'ok',
+    service: 'FlowPilot API',
+    timestamp: new Date().toISOString(),
+  };
 });
+
+// Register route plugins
+fastify.register(userRoutes, { prefix: '/api/user' });
+fastify.register(agentRoutes, { prefix: '/api/agents' });
 
 const start = async () => {
   try {
